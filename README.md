@@ -1,5 +1,7 @@
 # IDH Mutation Prediction from Brain MRI with Frozen DINOv2
 
+> **Live demo:** [huggingface.co/spaces/Fuzzonaut/glioma-idh-predictor](https://huggingface.co/spaces/Fuzzonaut/glioma-idh-predictor): held-out test patients with their segmentation, scores and an age slider.
+>
 > **v3 update:** segmenting the tumour and encoding only the tumour region now beats the age-only baseline (CV AUROC 0.943 imaging only, 0.967 imaging + age, vs 0.901 for age). See [v3](#v3-current-tumour-segmentation-beats-the-age-baseline). The sections after it describe v1.
 
 A patient-level classifier that reads three MRI contrasts of a glioma patient (FLAIR, contrast-enhanced T1 and T2) and predicts whether the tumour is **IDH-mutant** or **IDH-wildtype**. A frozen, pretrained [DINOv2](https://arxiv.org/abs/2304.07193) vision transformer encodes individual axial slices, and a small gated-attention head pools the slices into one prediction per patient.
@@ -61,7 +63,7 @@ pip install -r requirements-app.txt
 python app.py        # http://127.0.0.1:7860
 ```
 
-For a Hugging Face Space (Gradio SDK), upload `app.py`, `idh/`, `app_model/` and `requirements-app.txt` (renamed to `requirements.txt`).
+**Online version.** Hugging Face now needs a paid PRO account to host Gradio apps, so the [live demo](https://huggingface.co/spaces/Fuzzonaut/glioma-idh-predictor) is a free *static* Space. `python export_web.py --patients <test patient ids>` runs the ONNX pipeline above on held-out test patients and writes `web/`: slice strips with the predicted mask, the scores, and the meta-model weights, so the page can recompute the imaging + age score for any age in the browser. To host the full upload app instead (PRO account), make a Gradio Space from `app.py`, `idh/`, `app_model/` and `requirements-app.txt` (renamed to `requirements.txt`).
 
 ### Re-running v3
 

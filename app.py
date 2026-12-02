@@ -63,7 +63,7 @@ def plot_case(arrays, mask):
             ax.set_yticks([])
         axes[row, 0].set_ylabel(modality + (" + mask" if row == 0 else ""), fontsize=10)
     handles = [plt.Rectangle((0, 0), 1, 1, color=MASK_CMAP(i)) for i in (1, 2, 3)]
-    fig.legend(handles, ["necrosis", "oedema", "enhancing tumour"], loc="lower center", ncol=3, frameon=False)
+    fig.legend(handles, ["necrotic / non-enhancing core", "oedema", "enhancing tumour"], loc="lower center", ncol=3, frameon=False)
     fig.tight_layout(rect=(0, 0.04, 1, 1))
     return fig
 
@@ -102,7 +102,7 @@ def analyze(sample_name, flair, t1, t1c, t2, age):
     v = r["volumes_ml"]
     lines.append("")
     lines.append(f"**Tumour (automatic segmentation):** {v['whole tumour']:.1f} ml in total; "
-                 f"enhancing {v['enhancing']:.1f} ml, necrosis {v['necrosis']:.1f} ml, oedema {v['oedema']:.1f} ml; "
+                 f"enhancing {v['enhancing']:.1f} ml, necrotic/non-enhancing core {v['necrosis']:.1f} ml, oedema {v['oedema']:.1f} ml; "
                  f"{len(r['slice_indices'])} tumour slices encoded.")
     if truth:
         lines.append("\n" + truth)
