@@ -1,0 +1,54 @@
+[
+  {
+    "name": "UCSF-PDGM-0061 (mutant, age 46)",
+    "patient_id": "UCSF-PDGM-0061",
+    "label": "IDH mutant",
+    "grade": 4,
+    "age": 46.0,
+    "files": {
+      "FLAIR": "UCSF-PDGM-0061/UCSF-PDGM-0061_FLAIR.nii.gz",
+      "T1": "UCSF-PDGM-0061/UCSF-PDGM-0061_T1.nii.gz",
+      "T1c": "UCSF-PDGM-0061/UCSF-PDGM-0061_T1c.nii.gz",
+      "T2": "UCSF-PDGM-0061/UCSF-PDGM-0061_T2.nii.gz"
+    }
+  },
+  {
+    "name": "UCSF-PDGM-0108 (mutant, age 29)",
+    "patient_id": "UCSF-PDGM-0108",
+    "label": "IDH mutant",
+    "grade": 4,
+    "age": 29.0,
+    "files": {
+      "FLAIR": "UCSF-PDGM-0108/UCSF-PDGM-0108_FLAIR.nii.gz",
+      "T1": "UCSF-PDGM-0108/UCSF-PDGM-0108_T1.nii.gz",
+      "T1c": "UCSF-PDGM-0108/UCSF-PDGM-0108_T1c.nii.gz",
+      "T2": "UCSF-PDGM-0108/UCSF-PDGM-0108_T2.nii.gz"
+    }
+  },
+  {
+    "name": "UCSF-PDGM-0008 (wildtype, age 70)",
+    "patient_id": "UCSF-PDGM-0008",
+    "label": "IDH wildtype",
+    "grade": 4,
+    "age": 70.0,
+    "files": {
+      "FLAIR": "UCSF-PDGM-0008/UCSF-PDGM-0008_FLAIR.nii.gz",
+      "T1": "UCSF-PDGM-0008/UCSF-PDGM-0008_T1.nii.gz",
+      "T1c": "UCSF-PDGM-0008/UCSF-PDGM-0008_T1c.nii.gz",
+      "T2": "UCSF-PDGM-0008/UCSF-PDGM-0008_T2.nii.gz"
+    }
+  },
+  {
+    "name": "UCSF-PDGM-0019 (wildtype, age 50)",
+    "patient_id": "UCSF-PDGM-0019",
+    "label": "IDH wildtype",
+    "grade": 4,
+    "age": 50.0,
+    "files": {
+      "FLAIR": "UCSF-PDGM-0019/UCSF-PDGM-0019_FLAIR.nii.gz",
+      "T1": "UCSF-PDGM-0019/UCSF-PDGM-0019_T1.nii.gz",
+      "T1c": "UCSF-PDGM-0019/UCSF-PDGM-0019_T1c.nii.gz",
+      "T2": "UCSF-PDGM-0019/UCSF-PDGM-0019_T2.nii.gz"
+    }
+  }
+]

@@ -1,0 +1,14 @@
+{
+  "model": "MONAI brats_mri_segmentation (pretrained, BraTS 2018)",
+  "patients": 495,
+  "dice_mean": {
+    "WT": 0.8557,
+    "TC": 0.7246,
+    "ET": 0.7091
+  },
+  "dice_median": {
+    "WT": 0.9179,
+    "TC": 0.9247,
+    "ET": 0.8285
+  }
+}

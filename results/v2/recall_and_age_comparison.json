@@ -1,0 +1,207 @@
+[
+  {
+    "model": "Image stack + age",
+    "cv_auroc": 0.9706948327637983,
+    "cv_recall_mutant": 0.896551724137931,
+    "cv_recall_mutant_n": "78/87",
+    "cv_recall_wildtype": 0.9219219219219219,
+    "cv_recall_wildtype_n": "307/333",
+    "cv_recall_mutant_at_spec90": 0.9080459770114943,
+    "cv_recall_mutant_at_spec90_n": "79/87",
+    "test_auroc": 0.9523305084745762,
+    "test_recall_mutant": 0.875,
+    "test_recall_mutant_n": "14/16",
+    "test_recall_wildtype": 0.9322033898305084,
+    "test_recall_wildtype_n": "55/59",
+    "test_recall_mutant_at_spec90": 0.875,
+    "test_recall_mutant_at_spec90_n": "14/16",
+    "test_spec_at_spec90_threshold": 0.847457627118644,
+    "threshold": 0.25499999999999995,
+    "cv_auroc_minus_age": 0.06922439681060366,
+    "cv_diff_ci": [
+      0.04034724379551967,
+      0.10379344862103479
+    ],
+    "cv_p_not_better": 0.0,
+    "test_auroc_minus_age": 0.04237288135593209,
+    "test_diff_ci": [
+      -0.0021186440677966045,
+      0.10010593220338981
+    ],
+    "test_p_not_better": 0.0365
+  },
+  {
+    "model": "Descriptors + age",
+    "cv_auroc": 0.9681405543474509,
+    "cv_recall_mutant": 0.9080459770114943,
+    "cv_recall_mutant_n": "79/87",
+    "cv_recall_wildtype": 0.9039039039039038,
+    "cv_recall_wildtype_n": "301/333",
+    "cv_recall_mutant_at_spec90": 0.9080459770114943,
+    "cv_recall_mutant_at_spec90_n": "79/87",
+    "test_auroc": 0.9438559322033898,
+    "test_recall_mutant": 0.875,
+    "test_recall_mutant_n": "14/16",
+    "test_recall_wildtype": 0.9322033898305084,
+    "test_recall_wildtype_n": "55/59",
+    "test_recall_mutant_at_spec90": 0.875,
+    "test_recall_mutant_at_spec90_n": "14/16",
+    "test_spec_at_spec90_threshold": 0.9322033898305084,
+    "threshold": 0.44499999999999995,
+    "cv_auroc_minus_age": 0.0666701183942563,
+    "cv_diff_ci": [
+      0.034758033895964845,
+      0.10341721031376205
+    ],
+    "cv_p_not_better": 0.0,
+    "test_auroc_minus_age": 0.03389830508474567,
+    "test_diff_ci": [
+      -0.024907309322033916,
+      0.09536546610169473
+    ],
+    "test_p_not_better": 0.127
+  },
+  {
+    "model": "Image stack",
+    "cv_auroc": 0.9513306409858133,
+    "cv_recall_mutant": 0.9425287356321839,
+    "cv_recall_mutant_n": "82/87",
+    "cv_recall_wildtype": 0.8498498498498499,
+    "cv_recall_wildtype_n": "283/333",
+    "cv_recall_mutant_at_spec90": 0.8735632183908046,
+    "cv_recall_mutant_at_spec90_n": "76/87",
+    "test_auroc": 0.923728813559322,
+    "test_recall_mutant": 0.875,
+    "test_recall_mutant_n": "14/16",
+    "test_recall_wildtype": 0.7627118644067796,
+    "test_recall_wildtype_n": "45/59",
+    "test_recall_mutant_at_spec90": 0.875,
+    "test_recall_mutant_at_spec90_n": "14/16",
+    "test_spec_at_spec90_threshold": 0.864406779661017,
+    "threshold": 0.12499999999999999,
+    "cv_auroc_minus_age": 0.049860205032618676,
+    "cv_diff_ci": [
+      0.008157726692209344,
+      0.09410962686824757
+    ],
+    "cv_p_not_better": 0.007,
+    "test_auroc_minus_age": 0.013771186440677874,
+    "test_diff_ci": [
+      -0.07203389830508466,
+      0.09058527542372881
+    ],
+    "test_p_not_better": 0.353
+  },
+  {
+    "model": "Tumour descriptors",
+    "cv_auroc": 0.9447033240136689,
+    "cv_recall_mutant": 0.8620689655172413,
+    "cv_recall_mutant_n": "75/87",
+    "cv_recall_wildtype": 0.924924924924925,
+    "cv_recall_wildtype_n": "308/333",
+    "cv_recall_mutant_at_spec90": 0.8735632183908046,
+    "cv_recall_mutant_at_spec90_n": "76/87",
+    "test_auroc": 0.9152542372881356,
+    "test_recall_mutant": 0.75,
+    "test_recall_mutant_n": "12/16",
+    "test_recall_wildtype": 0.9152542372881356,
+    "test_recall_wildtype_n": "54/59",
+    "test_recall_mutant_at_spec90": 0.8125,
+    "test_recall_mutant_at_spec90_n": "13/16",
+    "test_spec_at_spec90_threshold": 0.864406779661017,
+    "threshold": 0.24,
+    "cv_auroc_minus_age": 0.043232888060474206,
+    "cv_diff_ci": [
+      -0.009156570363467072,
+      0.09240059024541777
+    ],
+    "cv_p_not_better": 0.0505,
+    "test_auroc_minus_age": 0.005296610169491456,
+    "test_diff_ci": [
+      -0.10223781779661026,
+      0.09907309322033898
+    ],
+    "test_p_not_better": 0.425
+  },
+  {
+    "model": "Tumour pooled (no MIL)",
+    "cv_auroc": 0.9194711953332643,
+    "cv_recall_mutant": 0.8620689655172413,
+    "cv_recall_mutant_n": "75/87",
+    "cv_recall_wildtype": 0.8978978978978979,
+    "cv_recall_wildtype_n": "299/333",
+    "cv_recall_mutant_at_spec90": 0.8390804597701149,
+    "cv_recall_mutant_at_spec90_n": "73/87",
+    "test_auroc": 0.891949152542373,
+    "test_recall_mutant": 0.875,
+    "test_recall_mutant_n": "14/16",
+    "test_recall_wildtype": 0.847457627118644,
+    "test_recall_wildtype_n": "50/59",
+    "test_recall_mutant_at_spec90": 0.875,
+    "test_recall_mutant_at_spec90_n": "14/16",
+    "test_spec_at_spec90_threshold": 0.847457627118644,
+    "threshold": 0.4149999999999999,
+    "cv_auroc_minus_age": 0.01800075938006962,
+    "cv_diff_ci": [
+      -0.02564806185495855,
+      0.060960960960961035
+    ],
+    "cv_p_not_better": 0.194,
+    "test_auroc_minus_age": -0.018008474576271194,
+    "test_diff_ci": [
+      -0.09533898305084754,
+      0.05615730932203384
+    ],
+    "test_p_not_better": 0.677
+  },
+  {
+    "model": "Age only",
+    "cv_auroc": 0.9014704359531946,
+    "cv_recall_mutant": 0.8390804597701149,
+    "cv_recall_mutant_n": "73/87",
+    "cv_recall_wildtype": 0.8588588588588588,
+    "cv_recall_wildtype_n": "286/333",
+    "cv_recall_mutant_at_spec90": 0.7931034482758621,
+    "cv_recall_mutant_at_spec90_n": "69/87",
+    "test_auroc": 0.9099576271186441,
+    "test_recall_mutant": 0.9375,
+    "test_recall_mutant_n": "15/16",
+    "test_recall_wildtype": 0.7796610169491526,
+    "test_recall_wildtype_n": "46/59",
+    "test_recall_mutant_at_spec90": 0.8125,
+    "test_recall_mutant_at_spec90_n": "13/16",
+    "test_spec_at_spec90_threshold": 0.8813559322033898,
+    "threshold": 0.235
+  },
+  {
+    "model": "Tumour MIL",
+    "cv_auroc": 0.9091160125642884,
+    "cv_recall_mutant": 0.8620689655172413,
+    "cv_recall_mutant_n": "75/87",
+    "cv_recall_wildtype": 0.8408408408408409,
+    "cv_recall_wildtype_n": "280/333",
+    "cv_recall_mutant_at_spec90": 0.7816091954022989,
+    "cv_recall_mutant_at_spec90_n": "68/87",
+    "test_auroc": 0.9110169491525423,
+    "test_recall_mutant": 0.9375,
+    "test_recall_mutant_n": "15/16",
+    "test_recall_wildtype": 0.847457627118644,
+    "test_recall_wildtype_n": "50/59",
+    "test_recall_mutant_at_spec90": 0.875,
+    "test_recall_mutant_at_spec90_n": "14/16",
+    "test_spec_at_spec90_threshold": 0.8813559322033898,
+    "threshold": 0.285,
+    "cv_auroc_minus_age": 0.007645576611093774,
+    "cv_diff_ci": [
+      -0.040767923095509195,
+      0.05630026578302446
+    ],
+    "cv_p_not_better": 0.369,
+    "test_auroc_minus_age": 0.0010593220338981357,
+    "test_diff_ci": [
+      -0.0725900423728814,
+      0.07416578389830504
+    ],
+    "test_p_not_better": 0.4675
+  }
+]

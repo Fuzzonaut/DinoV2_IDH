@@ -34,9 +34,12 @@ MUTANT = {
 # Accepted file-name suffixes per modality, in order of preference.
 MODALITY_SUFFIXES = {
     "FLAIR": ("FLAIR_bias", "FLAIR"),
+    "T1": ("T1_bias", "T1"),
     "T1c": ("T1c_bias", "T1gad_bias", "T1c", "T1gad"),
     "T2": ("T2_bias", "T2"),
+    "seg": ("tumor_segmentation",),  # expert mask: 1 necrosis, 2 oedema, 4 enhancing tumour
 }
+FILE_PATTERNS = {m: f"*_{m}.nii.gz" for m in ("FLAIR", "T1", "T1c", "T2")} | {"seg": "*_tumor_segmentation.nii.gz"}
 
 
 # --------------------------------------------------------------------------- #
@@ -68,12 +71,20 @@ def download_metadata(path):
     if not path.exists():
         path.parent.mkdir(parents=True, exist_ok=True)
         print("Downloading the official UCSF-PDGM metadata ...")
-        response = requests.get(METADATA_URL, timeout=(15, 90))
-        response.raise_for_status()
-        if "text/html" in response.headers.get("Content-Type", ""):
-            raise ValueError("The metadata URL did not return a CSV file.")
         tmp = path.with_name(path.name + ".part")
-        tmp.write_bytes(response.content)
+        try:
+            response = requests.get(METADATA_URL, timeout=(15, 90))
+            response.raise_for_status()
+            if "text/html" in response.headers.get("Content-Type", ""):
+                raise ValueError("The metadata URL did not return a CSV file.")
+            tmp.write_bytes(response.content)
+        except (requests.RequestException, ValueError) as error:
+            # TCIA is sometimes unreachable; the Hugging Face mirror carries the same file (checked by SHA-256 below).
+            print(f"TCIA download failed ({type(error).__name__}); using the copy in the {DATASET_REPO} mirror.")
+            from huggingface_hub import hf_hub_download
+
+            tmp.write_bytes(Path(hf_hub_download(DATASET_REPO, path.name, repo_type="dataset",
+                                                 revision=DATASET_REVISION)).read_bytes())
         tmp.replace(path)
     if sha256_file(path) != METADATA_SHA256:
         warnings.warn("The metadata CSV differs from the version used for the reported results.")
@@ -103,16 +114,16 @@ def load_metadata(path):
 # --------------------------------------------------------------------------- #
 # Images
 # --------------------------------------------------------------------------- #
-def download_mri(image_dir, modalities=("FLAIR", "T1c", "T2"), token=None):
-    """Download only the three structural volumes per patient (~4.6 GB instead of the full 142 GB)."""
+def download_mri(image_dir, modalities=("FLAIR", "T1", "T1c", "T2", "seg"), token=None):
+    """Download only the structural volumes and tumour masks (~6 GB instead of the full 142 GB)."""
     from huggingface_hub import snapshot_download
 
     for attempt in range(3):
         try:
             snapshot_download(
                 repo_id=DATASET_REPO, repo_type="dataset", revision=DATASET_REVISION,
-                local_dir=str(image_dir), allow_patterns=[f"*_{m}.nii.gz" for m in modalities],
-                max_workers=1, token=token,
+                local_dir=str(image_dir), allow_patterns=[FILE_PATTERNS[m] for m in modalities],
+                max_workers=8, token=token,
             )
             break
         except Exception:
