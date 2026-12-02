@@ -1,0 +1,9 @@
+# Minimal dependencies for the web demo (app.py): ONNX Runtime on CPU, no PyTorch.
+# For a Hugging Face Space, upload this file as requirements.txt.
+numpy>=1.26,<3
+scipy>=1.11
+nibabel>=5.2
+onnxruntime>=1.18
+gradio>=5.0
+matplotlib>=3.8
+huggingface_hub>=0.24

@@ -28,3 +28,7 @@ Thumbs.db
 model/brats_bundle/
 features_tumour_*/
 results/v2/*.nii.gz
+
+# local tooling, logs and app run artefacts
+.claude/
+logs/

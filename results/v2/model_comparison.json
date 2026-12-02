@@ -1,0 +1,229 @@
+{
+  "cv_config": {
+    "seed": 2026,
+    "folds": 5,
+    "repeats": 3,
+    "counts": [
+      16,
+      32,
+      null
+    ],
+    "max_epochs": 40,
+    "attention_dim": 128,
+    "dropout": 0.3,
+    "batch_size": 16,
+    "learning_rate": 0.001,
+    "weight_decay": 0.0001,
+    "bag_sampling": true,
+    "bootstrap_repeats": 2000
+  },
+  "checkpoints": [
+    10,
+    20,
+    30,
+    40
+  ],
+  "features": "features_tumour_pred",
+  "models": [
+    {
+      "model": "Image stack + age",
+      "config": "stack",
+      "cv_auroc": 0.9671165418291855,
+      "cv_auroc_sd_repeats": 0.0017615087251049964,
+      "fold_auroc_sd": 0.014528651447109579,
+      "oof_auroc_ci": [
+        0.9536079182630907,
+        0.9833635359497428
+      ],
+      "test_auroc": 0.9523305084745762,
+      "test_auroc_ci": [
+        0.8633474576271187,
+        1.0
+      ],
+      "threshold": 0.25499999999999995,
+      "test_sensitivity": 0.875,
+      "test_specificity": 0.9322033898305084,
+      "test_balanced_accuracy": 0.9036016949152542,
+      "test_accuracy": 0.92,
+      "test_tp": 14,
+      "test_fn": 2,
+      "test_tn": 55,
+      "test_fp": 4
+    },
+    {
+      "model": "Descriptors + age",
+      "config": "logreg",
+      "cv_auroc": 0.9661270465868167,
+      "cv_auroc_sd_repeats": 0.0012374976962938693,
+      "fold_auroc_sd": 0.01164510526996523,
+      "oof_auroc_ci": [
+        0.9504642573608092,
+        0.981638535086811
+      ],
+      "test_auroc": 0.9438559322033898,
+      "test_auroc_ci": [
+        0.8484904661016949,
+        1.0
+      ],
+      "threshold": 0.44499999999999995,
+      "test_sensitivity": 0.875,
+      "test_specificity": 0.9322033898305084,
+      "test_balanced_accuracy": 0.9036016949152542,
+      "test_accuracy": 0.92,
+      "test_tp": 14,
+      "test_fn": 2,
+      "test_tn": 55,
+      "test_fp": 4
+    },
+    {
+      "model": "Tumour MIL + descriptors",
+      "config": "k=16,ep=30 + gbm",
+      "cv_auroc": 0.9498809153981568,
+      "cv_auroc_sd_repeats": 0.0007687362345559646,
+      "fold_auroc_sd": 0.024242054132246033,
+      "oof_auroc_ci": [
+        0.9282592937765352,
+        0.9798850574712644
+      ],
+      "test_auroc": 0.9279661016949152,
+      "test_auroc_ci": [
+        0.8389565677966102,
+        0.9873146186440677
+      ],
+      "threshold": 0.20999999999999996,
+      "test_sensitivity": 0.875,
+      "test_specificity": 0.864406779661017,
+      "test_balanced_accuracy": 0.8697033898305084,
+      "test_accuracy": 0.8666666666666667,
+      "test_tp": 14,
+      "test_fn": 2,
+      "test_tn": 51,
+      "test_fp": 8
+    },
+    {
+      "model": "Image stack",
+      "config": "stack",
+      "cv_auroc": 0.9426092759426092,
+      "cv_auroc_sd_repeats": 0.010534293344085727,
+      "fold_auroc_sd": 0.026706531443176737,
+      "oof_auroc_ci": [
+        0.9261640951296124,
+        0.9715594905250078
+      ],
+      "test_auroc": 0.923728813559322,
+      "test_auroc_ci": [
+        0.8252118644067796,
+        0.989406779661017
+      ],
+      "threshold": 0.12499999999999999,
+      "test_sensitivity": 0.875,
+      "test_specificity": 0.7627118644067796,
+      "test_balanced_accuracy": 0.8188559322033898,
+      "test_accuracy": 0.7866666666666666,
+      "test_tp": 14,
+      "test_fn": 2,
+      "test_tn": 45,
+      "test_fp": 14
+    },
+    {
+      "model": "Tumour descriptors",
+      "config": "gbm",
+      "cv_auroc": 0.9414011712862287,
+      "cv_auroc_sd_repeats": 0.004308073166131307,
+      "fold_auroc_sd": 0.03565994418180204,
+      "oof_auroc_ci": [
+        0.9080761796279038,
+        0.9749430464947706
+      ],
+      "test_auroc": 0.9152542372881356,
+      "test_auroc_ci": [
+        0.8167372881355932,
+        0.9819915254237287
+      ],
+      "threshold": 0.24,
+      "test_sensitivity": 0.75,
+      "test_specificity": 0.9152542372881356,
+      "test_balanced_accuracy": 0.8326271186440678,
+      "test_accuracy": 0.88,
+      "test_tp": 12,
+      "test_fn": 4,
+      "test_tn": 54,
+      "test_fp": 5
+    },
+    {
+      "model": "Tumour pooled (no MIL)",
+      "config": "logreg",
+      "cv_auroc": 0.9141095118106612,
+      "cv_auroc_sd_repeats": 0.008318186060006163,
+      "fold_auroc_sd": 0.031006106593077457,
+      "oof_auroc_ci": [
+        0.8838372855614234,
+        0.9507153705429569
+      ],
+      "test_auroc": 0.891949152542373,
+      "test_auroc_ci": [
+        0.78916843220339,
+        0.9650423728813559
+      ],
+      "threshold": 0.4149999999999999,
+      "test_sensitivity": 0.875,
+      "test_specificity": 0.847457627118644,
+      "test_balanced_accuracy": 0.861228813559322,
+      "test_accuracy": 0.8533333333333334,
+      "test_tp": 14,
+      "test_fn": 2,
+      "test_tn": 50,
+      "test_fp": 9
+    },
+    {
+      "model": "Age only",
+      "config": "plain_logreg",
+      "cv_auroc": 0.9008491249870559,
+      "cv_auroc_sd_repeats": 0.0013732280787360923,
+      "fold_auroc_sd": 0.04330166413968249,
+      "oof_auroc_ci": [
+        0.8572214455835147,
+        0.9373597735666701
+      ],
+      "test_auroc": 0.9099576271186441,
+      "test_auroc_ci": [
+        0.817770127118644,
+        0.9788135593220338
+      ],
+      "threshold": 0.235,
+      "test_sensitivity": 0.9375,
+      "test_specificity": 0.7796610169491526,
+      "test_balanced_accuracy": 0.8585805084745763,
+      "test_accuracy": 0.8133333333333334,
+      "test_tp": 15,
+      "test_fn": 1,
+      "test_tn": 46,
+      "test_fp": 13
+    },
+    {
+      "model": "Tumour MIL",
+      "config": "k=16,ep=30",
+      "cv_auroc": 0.877946912429671,
+      "cv_auroc_sd_repeats": 0.009178415615101883,
+      "fold_auroc_sd": 0.04200890050950126,
+      "oof_auroc_ci": [
+        0.8678316247281765,
+        0.9441864278071174
+      ],
+      "test_auroc": 0.9110169491525423,
+      "test_auroc_ci": [
+        0.8114141949152543,
+        0.9809322033898306
+      ],
+      "threshold": 0.285,
+      "test_sensitivity": 0.9375,
+      "test_specificity": 0.847457627118644,
+      "test_balanced_accuracy": 0.892478813559322,
+      "test_accuracy": 0.8666666666666667,
+      "test_tp": 15,
+      "test_fn": 1,
+      "test_tn": 50,
+      "test_fp": 9
+    }
+  ]
+}

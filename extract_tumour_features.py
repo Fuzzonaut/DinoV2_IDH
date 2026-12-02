@@ -35,6 +35,8 @@ def main():
     p.add_argument("--masks-dir", default="data/pred_masks")
     p.add_argument("--out-dir", default=None, help="default: features_tumour_<masks>")
     p.add_argument("--allow-cpu", action="store_true")
+    p.add_argument("--shard", default=None, help="i/n: only process every n-th patient starting at i (parallel "
+                   "workers); run once more without --shard to write the manifest")
     args = p.parse_args()
 
     cfg, tcfg = ExtractionConfig(), TumourConfig()
@@ -43,6 +45,9 @@ def main():
     out = Path(args.out_dir or f"features_tumour_{args.masks}")
     (out / "features").mkdir(parents=True, exist_ok=True)
     cohort = pd.read_csv(args.cohort, dtype={"patient_id": str})
+    if args.shard:
+        i, n = (int(v) for v in args.shard.split("/"))
+        cohort = cohort.iloc[i::n].reset_index(drop=True)
     encoder = load_encoder(cfg, device, token=os.environ.get("HF_TOKEN"))
     write_json(out / "extraction.json", {"config": asdict(cfg), "tumour_config": asdict(tcfg), "masks": args.masks,
                                          "encoder_sha256": model_digest(encoder)})
@@ -70,6 +75,9 @@ def main():
                      "feature_file": f"features/{pid}.npz"})
         descriptors.append({"patient_id": pid, **meta["descriptors"]})
 
+    if args.shard:
+        print(f"Shard {args.shard} done ({len(cohort)} patients).")
+        return
     keep = ["patient_id", "label", "split", "age", "sex", "grade"]
     manifest = cohort[keep].merge(pd.DataFrame(rows), on="patient_id", validate="one_to_one")
     manifest.to_csv(out / "patient_manifest.csv", index=False)

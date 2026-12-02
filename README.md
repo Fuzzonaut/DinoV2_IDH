@@ -1,5 +1,7 @@
 # IDH Mutation Prediction from Brain MRI with Frozen DINOv2
 
+> **v3 update:** segmenting the tumour and encoding only the tumour region now beats the age-only baseline (CV AUROC 0.943 imaging only, 0.967 imaging + age, vs 0.901 for age). See [v3](#v3-current-tumour-segmentation-beats-the-age-baseline). The sections after it describe v1.
+
 A patient-level classifier that reads three MRI contrasts of a glioma patient (FLAIR, contrast-enhanced T1 and T2) and predicts whether the tumour is **IDH-mutant** or **IDH-wildtype**. A frozen, pretrained [DINOv2](https://arxiv.org/abs/2304.07193) vision transformer encodes individual axial slices, and a small gated-attention head pools the slices into one prediction per patient.
 
 The research question is a narrow one: **how many slices per patient does this setup need?** The slice count is chosen by cross-validation instead of being fixed at 8 or 16 by hand.
@@ -9,6 +11,73 @@ The project started as a single Kaggle notebook. This repository is the cleaned-
 > **Note:** This README was written by Claude (Anthropic's AI assistant), which also helped restructure the original notebook into this repository.
 
 ---
+
+## v3 (current): tumour segmentation beats the age baseline
+
+v1 (below) ranked patients worse than age alone (test AUROC 0.787 vs 0.910). v3 looks **only at the tumour**:
+
+1. **Segment** every patient with MONAI's pretrained BraTS SegResNet (`segment_pretrained.py`, trained on BraTS 2018, which does not contain UCSF-PDGM, so no patient is segmented by a model that saw it). Whole-tumour Dice against the expert masks over all 495 patients: mean 0.86, median 0.92.
+2. **Tumour features** (`extract_tumour_features.py`): axial slices that contain tumour, cropped to a square box around it, encoded by the same frozen DINOv2-small; plus 41 descriptors from the mask (sub-region volumes, enhancement, necrosis, T2-FLAIR mismatch, location, shape).
+3. **No MIL.** The tumour slice vectors are mean/SD-pooled and fed to a logistic regression. This beat the attention-MIL head (CV AUROC 0.914 vs 0.878).
+4. **Stack** (`run_cv.py`): descriptor logistic regression + pooled-DINOv2 logistic regression, combined by a logistic meta-model, with and without age. Nested: the meta-model only ever sees out-of-fold base scores.
+5. **Evaluation:** 3 x repeated stratified **5-fold CV** on the 420 development patients (train + validation, 87 mutants), the same folds for every model. Thresholds come from the out-of-fold predictions. The 75 test patients (16 mutants) are scored once.
+
+| Model | CV AUROC (3 x 5-fold) | Test AUROC | Mutant recall, CV | Wildtype recall, CV | Mutant recall, test | Wildtype recall, test |
+|---|---|---|---|---|---|---|
+| **Imaging + age** (stack) | **0.967** | **0.952** | 78/87 (0.90) | 307/333 (0.92) | 14/16 (0.88) | 55/59 (0.93) |
+| **Imaging only** (stack) | **0.943** | 0.924 | 82/87 (0.94) | 283/333 (0.85) | 14/16 (0.88) | 45/59 (0.76) |
+| Descriptors + age (one logistic regression) | 0.966 | 0.944 | 79/87 | 301/333 | 14/16 | 55/59 |
+| Tumour descriptors (gradient boosting) | 0.941 | 0.915 | 75/87 | 308/333 | 12/16 | 54/59 |
+| Tumour DINOv2, pooled (no MIL) | 0.914 | 0.892 | 75/87 | 299/333 | 14/16 | 50/59 |
+| Tumour DINOv2 + attention MIL | 0.878 | 0.911 | 75/87 | 280/333 | 15/16 | 50/59 |
+| Age only (reference) | 0.901 | 0.910 | 73/87 (0.84) | 286/333 (0.86) | 15/16 (0.94) | 46/59 (0.78) |
+| *v1: whole-brain DINOv2 + MIL* | *0.786 (3-fold)* | *0.787* | | | *6/16* | *55/59* |
+
+CV recall is at the CV-chosen threshold, on each patient's mean out-of-fold score. Test columns: v3 rows are the ensemble of the 15 fold models. At a matched 90% wildtype recall, imaging + age finds **79/87** mutants in CV against **69/87** for age alone.
+
+**Is it really better than age?** Paired bootstrap of the AUROC difference (same patients resampled for both models):
+
+* Imaging + age vs age: CV **+0.069** (95% CI +0.040 to +0.104); test +0.042 (-0.002 to +0.100). Clearly better in CV; with 16 test mutants the test interval just touches zero.
+* Imaging only vs age: CV **+0.050** (+0.008 to +0.094); test +0.014 (-0.072 to +0.091). Better in CV; not distinguishable on the small test set.
+
+The deployed model (`train_final.py`, refitted on all 420 development patients) scores test AUROC **0.951** with age and **0.921** without; sensitivity 14/16 for both, specificity 0.90 / 0.83.
+
+**Caveats.** The descriptors alone already carry most of the signal: once age is in, DINOv2 adds little (descriptors + age 0.966 vs stack 0.967). The test set was also used in earlier versions of this project. Necrosis and enhancement descriptors partly encode tumour grade, which is strongly linked to IDH status. Single site, no external validation. Full outputs: [`results/v2/`](results/v2/), especially `model_comparison.csv` and `recall_and_age_comparison.csv`.
+
+### Web demo (ONNX)
+
+`app.py` is a Gradio app like the one in the ECG project. Pick a held-out test patient (downloaded on demand from the Hugging Face mirror) or upload FLAIR, T1, T1c and T2. It shows the segmentation and the imaging + age, imaging-only and age-only scores. It runs on **ONNX Runtime on CPU, without PyTorch**:
+
+| File | What |
+|---|---|
+| `app_model/segmenter.onnx` (19 MB) | BraTS SegResNet, input (1, 4, X, Y, Z) z-scored T1c/T1/T2/FLAIR |
+| `app_model/encoder.onnx` (88 MB) | frozen DINOv2-small with ImageNet normalisation built in, (N, 3, 224, 224) -> CLS + mean patch token |
+| `app_model/pipeline.json` | the logistic regressions (plain numbers), thresholds, crop settings |
+
+`check_onnx_parity.py` checks the app against the training pipeline: mask Dice 0.9997, feature cosine > 0.99998, scores within 1e-4. About 10 s per patient on a laptop CPU.
+
+```bash
+pip install -r requirements-app.txt
+python app.py        # http://127.0.0.1:7860
+```
+
+For a Hugging Face Space (Gradio SDK), upload `app.py`, `idh/`, `app_model/` and `requirements-app.txt` (renamed to `requirements.txt`).
+
+### Re-running v3
+
+```bash
+python prepare_data.py --data-dir data                          # ~6 GB: FLAIR, T1, T1c, T2 + expert masks
+python segment_pretrained.py --cohort data/cohort.csv           # ~15 min on a 6 GB laptop GPU (add --shard i/n for parallel workers)
+python extract_tumour_features.py --cohort data/cohort.csv      # ~25 min; --shard i/n, then once without --shard
+python run_cv.py --features features_tumour_pred                # ~10 min; all models, 3 x 5-fold CV + test
+python compare_models.py                                        # recall for both classes + paired test against age
+python export_onnx.py                                           # app_model/*.onnx
+python train_final.py                                           # app_model/pipeline.json + samples.json
+```
+
+---
+
+# v1: whole-brain DINOv2 + attention MIL (original)
 
 ## The task
 

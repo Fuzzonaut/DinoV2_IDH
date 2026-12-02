@@ -103,7 +103,7 @@ class CVConfig:
     folds: int = 5
     repeats: int = 3
     # attention head
-    counts: tuple = (8, 16, 32, None)  # tumour slices per patient (None = all)
+    counts: tuple = (16, 32, None)  # tumour slices per patient (None = all); v1: no gain below 16
     max_epochs: int = 40
     attention_dim: int = 128
     dropout: float = 0.3

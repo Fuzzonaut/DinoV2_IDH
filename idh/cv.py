@@ -137,27 +137,86 @@ def mil_fit_predict(store, count, cfg, device, checkpoints, lower=0.0, upper=1.0
 # --------------------------------------------------------------------------- #
 # Tabular models (tumour descriptors, age)
 # --------------------------------------------------------------------------- #
+def make_tabular_model(kind, seed=2026):
+    """kind: 'logreg' (standardised, L2, C tuned by inner 5-fold CV), 'gbm' or 'plain_logreg'."""
+    if kind == "logreg":
+        return make_pipeline(StandardScaler(), LogisticRegressionCV(
+            Cs=np.logspace(-3, 1, 9), cv=StratifiedKFold(5, shuffle=True, random_state=seed),
+            scoring="roc_auc", class_weight="balanced", max_iter=5000, n_jobs=-1))
+    if kind == "gbm":
+        return HistGradientBoostingClassifier(max_depth=3, learning_rate=0.05, max_iter=200, l2_regularization=1.0,
+                                              class_weight="balanced", random_state=seed)
+    if kind == "plain_logreg":
+        return make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000))
+    raise ValueError(kind)
+
+
 def tabular_fit_predict(table, columns, kind, seed=2026):
-    """`table`: DataFrame indexed by patient_id. kind: 'logreg' (L2, C tuned by inner CV) or 'gbm'."""
+    """`table`: DataFrame indexed by patient_id. Returns a run_cv fit_predict with one config (= kind)."""
 
     def fit_predict(train, eval_frames, seed=seed):
-        x = table.loc[train["patient_id"], columns].to_numpy(dtype=float)
-        y = train["label"].to_numpy()
-        if kind == "logreg":
-            model = make_pipeline(StandardScaler(), LogisticRegressionCV(
-                Cs=np.logspace(-3, 1, 9), cv=StratifiedKFold(5, shuffle=True, random_state=seed),
-                scoring="roc_auc", class_weight="balanced", max_iter=5000))
-        elif kind == "gbm":
-            model = HistGradientBoostingClassifier(max_depth=3, learning_rate=0.05, max_iter=200,
-                                                   l2_regularization=1.0, class_weight="balanced",
-                                                   random_state=seed)
-        elif kind == "plain_logreg":
-            model = make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000))
-        else:
-            raise ValueError(kind)
-        model.fit(x, y)
+        model = make_tabular_model(kind, seed)
+        model.fit(table.loc[train["patient_id"], columns].to_numpy(dtype=float), train["label"].to_numpy())
         scores = [model.predict_proba(table.loc[f["patient_id"], columns].to_numpy(dtype=float))[:, 1]
                   for f in eval_frames]
         return {kind: tuple(scores)}
+
+    return fit_predict
+
+
+# --------------------------------------------------------------------------- #
+# v3: no-MIL pooling and age fusion
+# --------------------------------------------------------------------------- #
+def pooled_table(store, prefix="dino"):
+    """Mean and standard deviation of each patient's slice vectors -> DataFrame indexed by patient_id.
+
+    The no-MIL alternative to the attention head: every tumour slice counts equally and a linear
+    model is fitted on the pooled vector."""
+    rows = {}
+    for pid, (vectors, _, _) in store.items():
+        v = np.asarray(vectors, dtype=np.float64)
+        rows[pid] = np.concatenate([v.mean(axis=0), v.std(axis=0)])
+    dim = next(iter(store.values()))[0].shape[1]
+    columns = [f"{prefix}_mean_{i}" for i in range(dim)] + [f"{prefix}_std_{i}" for i in range(dim)]
+    return pd.DataFrame.from_dict(rows, orient="index", columns=columns)
+
+
+def _single(results):
+    if len(results) != 1:
+        raise ValueError("Stacking bases must return exactly one config.")
+    return next(iter(results.values()))
+
+
+def _logit(p):
+    p = np.clip(np.asarray(p, dtype=float), 1e-4, 1 - 1e-4)
+    return np.log(p / (1 - p))
+
+
+def stacked_fit_predict(bases, table, extra_columns, inner_folds=5):
+    """Nested stacking. Inside every outer training fold, the base models are cross-fitted
+    (`inner_folds`) to get honest scores, and a logistic regression is fitted on
+    [logit(base scores), extra columns (e.g. age)]. Bases are run_cv-style fit_predicts with one config."""
+
+    def design(base_scores, frame):
+        parts = [_logit(base_scores[:, j]) for j in range(base_scores.shape[1])]
+        if extra_columns:
+            parts += [table.loc[frame["patient_id"], c].to_numpy(dtype=float) for c in extra_columns]
+        return np.column_stack(parts)
+
+    def fit_predict(train, eval_frames, seed):
+        y = train["label"].to_numpy()
+        oof = np.zeros((len(train), len(bases)))
+        splitter = StratifiedKFold(inner_folds, shuffle=True, random_state=10_000 + seed)
+        for tr, ho in splitter.split(train, y):
+            inner_train, inner_held = train.iloc[tr].reset_index(drop=True), train.iloc[ho].reset_index(drop=True)
+            for j, base in enumerate(bases):
+                oof[ho, j] = _single(base(inner_train, [inner_held], seed=seed))[0]
+        evals = [np.zeros((len(f), len(bases))) for f in eval_frames]
+        for j, base in enumerate(bases):
+            for i, scores in enumerate(_single(base(train, eval_frames, seed=seed))):
+                evals[i][:, j] = scores
+        meta = make_pipeline(StandardScaler(), LogisticRegression(C=1.0, max_iter=1000))
+        meta.fit(design(oof, train), y)
+        return {"stack": tuple(meta.predict_proba(design(e, f))[:, 1] for e, f in zip(evals, eval_frames))}
 
     return fit_predict

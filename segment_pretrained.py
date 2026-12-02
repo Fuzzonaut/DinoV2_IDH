@@ -29,11 +29,16 @@ def main():
     p.add_argument("--masks-dir", default="data/pred_masks")
     p.add_argument("--results-dir", default="results/v2")
     p.add_argument("--flip-tta", action="store_true", help="also predict on the flipped volume and average (2x time)")
+    p.add_argument("--shard", default=None, help="i/n: only every n-th patient starting at i (parallel workers)")
     args = p.parse_args()
 
     device = get_device()
     model = load_pretrained(device)
     cohort = pd.read_csv(args.cohort, dtype={"patient_id": str})
+    tag = ""
+    if args.shard:
+        i, n = (int(v) for v in args.shard.split("/"))
+        cohort, tag = cohort.iloc[i::n].reset_index(drop=True), f"_shard{i}of{n}"
     masks, results = Path(args.masks_dir), Path(args.results_dir)
     results.mkdir(parents=True, exist_ok=True)
     started, rows = time.time(), []
@@ -53,10 +58,10 @@ def main():
 
     if rows:
         scores = pd.DataFrame(rows)
-        scores.to_csv(results / "segmentation_dice.csv", index=False)
+        scores.to_csv(results / f"segmentation_dice{tag}.csv", index=False)
         summary = scores[["WT", "TC", "ET"]].agg(["mean", "median"]).round(3)
         print(summary)
-        write_json(results / "segmentation_summary.json", {
+        write_json(results / f"segmentation_summary{tag}.json", {
             "model": "MONAI brats_mri_segmentation (pretrained, BraTS 2018)", "flip_tta": args.flip_tta,
             "dice_mean": scores[["WT", "TC", "ET"]].mean().to_dict(),
             "dice_median": scores[["WT", "TC", "ET"]].median().to_dict(),

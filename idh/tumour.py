@@ -4,10 +4,15 @@ Mask labels (BraTS convention): 1 necrosis, 2 oedema, 4 enhancing tumour.
 WT (whole tumour) = 1 + 2 + 4, TC (tumour core) = 1 + 4, ET = 4.
 """
 
+import nibabel as nib
 import numpy as np
 from scipy import ndimage
 
-from .segmentation import load_canonical
+
+def load_canonical(path, dtype=np.float32):
+    """(nibabel image in RAS orientation, array). Kept here (not in segmentation.py) so this module needs no PyTorch."""
+    image = nib.as_closest_canonical(nib.load(str(path)))
+    return image, np.asarray(image.dataobj).astype(dtype)
 
 
 # --------------------------------------------------------------------------- #

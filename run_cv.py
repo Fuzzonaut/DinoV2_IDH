@@ -4,11 +4,17 @@ Usage:
     python run_cv.py --features features_tumour_pred --baseline-features features
 
 Models (all on the same 3 x 5 folds of the 420 development patients):
-  * Whole-brain MIL      v1's design (DINOv2 on whole-brain slices), new CV protocol   [--baseline-features]
-  * Tumour MIL           DINOv2 on tumour-centred crops + gated attention
-  * Tumour descriptors   ~40 mask-derived descriptors, logistic regression and gradient boosting
-  * Tumour MIL + descr.  average of the two predicted probabilities (no extra fitting)
-  * Age only             reference
+  Image only (no age):
+  * Whole-brain MIL        v1's design (DINOv2 on whole-brain slices), new CV protocol   [--baseline-features]
+  * Tumour MIL             DINOv2 on tumour-centred crops + gated attention
+  * Tumour pooled          the same features, mean/SD-pooled over tumour slices + logistic regression (no MIL)
+  * Tumour descriptors     ~40 mask-derived descriptors, logistic regression and gradient boosting
+  * Tumour MIL + descr.    average of the two predicted probabilities (no extra fitting)
+  * Image stack            nested stacking of the image models (no age)
+  With age:
+  * Age only               the reference to beat
+  * Descriptors + age      one logistic regression / gradient boosting on descriptors and age
+  * Stack + age            nested stacking of the image models' scores with age
 For the MIL models the slice count and the number of epochs are chosen by mean CV AUROC.
 The threshold is chosen on the pooled out-of-fold predictions; test = mean of the 15 fold models.
 """
@@ -26,7 +32,8 @@ import pandas as pd
 from sklearn.metrics import roc_auc_score, roc_curve
 
 from idh.config import CVConfig
-from idh.cv import cv_summary, make_folds, mean_oof, mil_fit_predict, run_cv, tabular_fit_predict
+from idh.cv import (cv_summary, make_folds, mean_oof, mil_fit_predict, pooled_table, run_cv,
+                    stacked_fit_predict, tabular_fit_predict)
 from idh.features import load_features, load_manifest
 from idh.metrics import bootstrap_auroc_ci, choose_threshold, summarize
 from idh.utils import get_device, write_json
@@ -42,6 +49,8 @@ def main():
     p.add_argument("--folds", type=int, default=CVConfig.folds)
     p.add_argument("--repeats", type=int, default=CVConfig.repeats)
     p.add_argument("--tag", default="", help="suffix for output files, e.g. _gt")
+    p.add_argument("--skip-mil", action="store_true", help="skip the attention-MIL models (fast run)")
+    p.add_argument("--mil-stack", action="store_true", help="also stack the MIL score (refits MIL 90 times, ~15 min)")
     args = p.parse_args()
 
     cfg = replace(CVConfig(), folds=args.folds, repeats=args.repeats)
@@ -70,38 +79,62 @@ def main():
 
     # --- image models
     tumour_store = load_features(args.features, manifest)
-    for count in cfg.counts:
-        evaluate("Tumour MIL", mil_fit_predict(tumour_store, count, cfg, device, CHECKPOINTS))
+    if not args.skip_mil:
+        for count in cfg.counts:
+            evaluate("Tumour MIL", mil_fit_predict(tumour_store, count, cfg, device, CHECKPOINTS))
     if args.baseline_features:
         brain_manifest = load_manifest(args.baseline_features)
         brain_store = load_features(args.baseline_features, brain_manifest)
         for count in (16, 32, 64, None):
             evaluate("Whole-brain MIL", mil_fit_predict(brain_store, count, cfg, device, CHECKPOINTS, 0.05, 0.95))
+    pooled = pooled_table(tumour_store)
+    pooled_fp = tabular_fit_predict(pooled, list(pooled.columns), "logreg", cfg.seed)
+    evaluate("Tumour pooled (no MIL)", pooled_fp)
 
     # --- tabular models
     descriptors = pd.read_csv(Path(args.features) / "descriptors.csv", dtype={"patient_id": str}).set_index("patient_id")
     columns = list(descriptors.columns)
-    evaluate("Tumour descriptors", tabular_fit_predict(descriptors, columns, "logreg", cfg.seed))
-    evaluate("Tumour descriptors", tabular_fit_predict(descriptors, columns, "gbm", cfg.seed))
-    ages = manifest.set_index("patient_id")[["age"]]
+    desc_fp = {kind: tabular_fit_predict(descriptors, columns, kind, cfg.seed) for kind in ("logreg", "gbm")}
+    for fp in desc_fp.values():
+        evaluate("Tumour descriptors", fp)
+    ages = manifest.set_index("patient_id")[["age"]].astype(float)
     evaluate("Age only", tabular_fit_predict(ages, ["age"], "plain_logreg", cfg.seed))
+    desc_age = descriptors.join(ages)
+    for kind in ("logreg", "gbm"):
+        evaluate("Descriptors + age", tabular_fit_predict(desc_age, columns + ["age"], kind, cfg.seed))
+
+    # --- stacking on the best config of each image model (nested: honest within every outer fold)
+    summary = cv_summary(pd.concat(oofs, ignore_index=True))
+    best = summary.sort_values("cv_auroc", ascending=False).groupby("model", sort=False).head(1)
+    chosen = {r.model: r.config for r in best.itertuples()}
+    # Deployable stack: two logistic regressions (descriptors, pooled DINOv2) -> logistic meta-model.
+    bases = [desc_fp["logreg"], pooled_fp]
+    evaluate("Image stack", stacked_fit_predict(bases, ages, []))
+    evaluate("Image stack + age", stacked_fit_predict(bases, ages, ["age"]))
+    if args.mil_stack and "Tumour MIL" in chosen:  # does the attention-MIL score add anything on top?
+        k, ep = chosen["Tumour MIL"].split(",")
+        count = None if k == "k=all" else int(k[2:])
+        mil_fp = mil_fit_predict(tumour_store, count, cfg, device, (int(ep[3:]),))
+        evaluate("Image stack (+MIL) + age", stacked_fit_predict(bases + [mil_fp], ages, ["age"]))
 
     oof = pd.concat(oofs, ignore_index=True)
     summary = cv_summary(oof)
 
-    # --- choose each model's best config, build the combination
+    # --- each model's best config, plus the simple MIL + descriptors average
     best = summary.sort_values("cv_auroc", ascending=False).groupby("model", sort=False).head(1)
     chosen = {r.model: r.config for r in best.itertuples()}
     selected = oof[[chosen.get(m) == c for m, c in zip(oof["model"], oof["config"])]]
-    mil = selected[selected["model"] == "Tumour MIL"]
-    desc = selected[selected["model"] == "Tumour descriptors"]
-    keys = ["patient_id", "label", "repeat", "fold"]
-    combo = mil[keys + ["score"]].merge(desc[keys + ["score"]], on=keys, suffixes=("_a", "_b"))
-    combo = combo.assign(model="Tumour MIL + descriptors", config=f"{chosen['Tumour MIL']} + {chosen['Tumour descriptors']}",
-                         score=(combo["score_a"] + combo["score_b"]) / 2)[keys + ["model", "config", "score"]]
-    tests[("Tumour MIL + descriptors", combo["config"].iloc[0])] = (
-        tests[("Tumour MIL", chosen["Tumour MIL"])] + tests[("Tumour descriptors", chosen["Tumour descriptors"])]) / 2
-    selected = pd.concat([selected, combo], ignore_index=True)
+    if "Tumour MIL" in chosen:
+        mil = selected[selected["model"] == "Tumour MIL"]
+        desc = selected[selected["model"] == "Tumour descriptors"]
+        keys = ["patient_id", "label", "repeat", "fold"]
+        combo = mil[keys + ["score"]].merge(desc[keys + ["score"]], on=keys, suffixes=("_a", "_b"))
+        combo = combo.assign(model="Tumour MIL + descriptors",
+                             config=f"{chosen['Tumour MIL']} + {chosen['Tumour descriptors']}",
+                             score=(combo["score_a"] + combo["score_b"]) / 2)[keys + ["model", "config", "score"]]
+        tests[("Tumour MIL + descriptors", combo["config"].iloc[0])] = (
+            tests[("Tumour MIL", chosen["Tumour MIL"])] + tests[("Tumour descriptors", chosen["Tumour descriptors"])]) / 2
+        selected = pd.concat([selected, combo], ignore_index=True)
     final = cv_summary(selected).sort_values("cv_auroc", ascending=False).reset_index(drop=True)
 
     # --- thresholds from OOF, then the test set (once)
@@ -138,11 +171,11 @@ def main():
 
 
 def plot(table, labels, test_preds, path):
-    fig, axes = plt.subplots(1, 2, figsize=(12, 4.2))
+    fig, axes = plt.subplots(1, 2, figsize=(14, 5))
     t = table.iloc[::-1]
     axes[0].barh(t["model"], t["cv_auroc"], xerr=t["cv_auroc_sd_repeats"], color="#295d86", alpha=0.85, label="CV (dev)")
     axes[0].scatter(t["test_auroc"], t["model"], color="#cf734b", zorder=5, label="Test")
-    axes[0].set(xlim=(0.5, 1.0), xlabel="AUROC", title="CV (3 x 5-fold, 420 patients) vs. test (75)")
+    axes[0].set(xlim=(0.5, 1.0), xlabel="AUROC", title="CV (repeated 5-fold, 420 patients) vs. test (75)")
     axes[0].legend(loc="lower right")
     for model in table["model"]:
         fpr, tpr, _ = roc_curve(labels, test_preds[model])

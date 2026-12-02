@@ -71,12 +71,20 @@ def download_metadata(path):
     if not path.exists():
         path.parent.mkdir(parents=True, exist_ok=True)
         print("Downloading the official UCSF-PDGM metadata ...")
-        response = requests.get(METADATA_URL, timeout=(15, 90))
-        response.raise_for_status()
-        if "text/html" in response.headers.get("Content-Type", ""):
-            raise ValueError("The metadata URL did not return a CSV file.")
         tmp = path.with_name(path.name + ".part")
-        tmp.write_bytes(response.content)
+        try:
+            response = requests.get(METADATA_URL, timeout=(15, 90))
+            response.raise_for_status()
+            if "text/html" in response.headers.get("Content-Type", ""):
+                raise ValueError("The metadata URL did not return a CSV file.")
+            tmp.write_bytes(response.content)
+        except (requests.RequestException, ValueError) as error:
+            # TCIA is sometimes unreachable; the Hugging Face mirror carries the same file (checked by SHA-256 below).
+            print(f"TCIA download failed ({type(error).__name__}); using the copy in the {DATASET_REPO} mirror.")
+            from huggingface_hub import hf_hub_download
+
+            tmp.write_bytes(Path(hf_hub_download(DATASET_REPO, path.name, repo_type="dataset",
+                                                 revision=DATASET_REVISION)).read_bytes())
         tmp.replace(path)
     if sha256_file(path) != METADATA_SHA256:
         warnings.warn("The metadata CSV differs from the version used for the reported results.")
@@ -115,7 +123,7 @@ def download_mri(image_dir, modalities=("FLAIR", "T1", "T1c", "T2", "seg"), toke
             snapshot_download(
                 repo_id=DATASET_REPO, repo_type="dataset", revision=DATASET_REVISION,
                 local_dir=str(image_dir), allow_patterns=[FILE_PATTERNS[m] for m in modalities],
-                max_workers=1, token=token,
+                max_workers=8, token=token,
             )
             break
         except Exception:
