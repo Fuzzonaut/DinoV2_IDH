@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glioma IDH Predictor</title>
+<meta name="description" content="Tumour segmentation and IDH-mutation prediction from brain MRI (UCSF-PDGM): interactive gallery of held-out test patients.">
+<style>
+  :root {
+    --bg: #f6f6f9; --panel: #ffffff; --ink: #1c1c22; --muted: #5d5f6b; --line: #e2e2ea; --soft: #eef0f7;
+    --accent: #4b47c9; --accent-soft: #e9e8fb; --mut: #b4387a; --mut-soft: #f9e6f0; --wt: #2f6db3; --wt-soft: #e5eef9;
+    --ok: #1e7d4f; --ok-soft: #e3f4ea; --bad: #b3261e; --bad-soft: #fbe7e5; --warn: #8a5a00; --warn-soft: #fff4d6; --viewer: #000;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #121218; --panel: #1b1b23; --ink: #ececf1; --muted: #a2a3b0; --line: #2c2d38; --soft: #23242f;
+      --accent: #9a96ff; --accent-soft: #2a2950; --mut: #f08cc0; --mut-soft: #3b2232; --wt: #7fb2f0; --wt-soft: #1d2b3d;
+      --ok: #5fd39a; --ok-soft: #173326; --bad: #ff8a80; --bad-soft: #3d1d1b; --warn: #f2c14e; --warn-soft: #3a3014;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #121218; --panel: #1b1b23; --ink: #ececf1; --muted: #a2a3b0; --line: #2c2d38; --soft: #23242f;
+    --accent: #9a96ff; --accent-soft: #2a2950; --mut: #f08cc0; --mut-soft: #3b2232; --wt: #7fb2f0; --wt-soft: #1d2b3d;
+    --ok: #5fd39a; --ok-soft: #173326; --bad: #ff8a80; --bad-soft: #3d1d1b; --warn: #f2c14e; --warn-soft: #3a3014;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 1180px; margin: 0 auto; padding: 28px 16px 48px; }
+  h1 { font-size: 1.75rem; margin: 0 0 6px; letter-spacing: -0.01em; }
+  h2 { font-size: 1.2rem; margin: 34px 0 12px; }
+  h3 { font-size: 1rem; margin: 0 0 10px; }
+  .lede { color: var(--muted); margin: 0 0 14px; max-width: 860px; }
+  .badges { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+  .badge { font-size: 0.8rem; padding: 3px 10px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); color: var(--muted); }
+  .badge b { color: var(--ink); }
+  .warn { background: var(--warn-soft); color: var(--warn); border-radius: 10px; padding: 10px 14px; font-size: 0.9rem; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+  .chip { font: inherit; font-size: 0.85rem; cursor: pointer; border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 10px; padding: 6px 10px; text-align: left; }
+  .chip small { display: block; color: var(--muted); font-size: 0.74rem; }
+  .chip[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+  .viewer-layout { display: grid; grid-template-columns: minmax(0, 440px) minmax(0, 1fr); gap: 22px; align-items: start; }
+  @media (max-width: 860px) { .viewer-layout { grid-template-columns: 1fr; } }
+  .viewer { background: var(--viewer); border-radius: 12px; overflow: hidden; aspect-ratio: 1 / 1; width: 100%; }
+  .viewer canvas { width: 100%; height: 100%; display: block; }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin-top: 10px; font-size: 0.88rem; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .seg button { font: inherit; font-size: 0.85rem; border: 0; background: var(--panel); color: var(--ink); padding: 5px 12px; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  .legend { display: flex; gap: 14px; font-size: 0.8rem; color: var(--muted); margin-top: 8px; flex-wrap: wrap; }
+  .sw { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+  .truth { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+  .pill { display: inline-block; font-size: 0.8rem; font-weight: 600; padding: 2px 10px; border-radius: 999px; }
+  .pill.mut { background: var(--mut-soft); color: var(--mut); } .pill.wt { background: var(--wt-soft); color: var(--wt); }
+  .pill.ok { background: var(--ok-soft); color: var(--ok); } .pill.bad { background: var(--bad-soft); color: var(--bad); }
+  .score { margin: 12px 0; }
+  .score .top { display: flex; justify-content: space-between; font-size: 0.9rem; }
+  .score .top b { font-variant-numeric: tabular-nums; }
+  .bar { position: relative; height: 10px; background: var(--soft); border-radius: 5px; margin-top: 5px; }
+  .bar .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; background: var(--accent); transition: width .15s; }
+  .bar .tick { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--ink); opacity: .55; }
+  .score .sub { font-size: 0.78rem; color: var(--muted); margin-top: 3px; }
+  .agebox { background: var(--soft); border-radius: 10px; padding: 12px 14px; margin: 16px 0 6px; }
+  .agebox .top { display: flex; justify-content: space-between; font-size: 0.88rem; }
+  .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-top: 14px; }
+  .fact { background: var(--soft); border-radius: 10px; padding: 8px 10px; font-size: 0.8rem; color: var(--muted); }
+  .fact b { display: block; color: var(--ink); font-size: 1rem; font-variant-numeric: tabular-nums; }
+  .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+  .step { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; font-size: 0.9rem; }
+  .step .n { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: 0.8rem; margin-bottom: 6px; }
+  .tablewrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.88rem; background: var(--panel); border-radius: 12px; overflow: hidden; }
+  th, td { padding: 8px 10px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  th:first-child, td:first-child { text-align: left; }
+  th { font-size: 0.78rem; color: var(--muted); font-weight: 600; background: var(--soft); }
+  tr.hl td { font-weight: 650; }
+  tr.ref td { color: var(--muted); }
+  .note { font-size: 0.86rem; color: var(--muted); max-width: 900px; }
+  pre { background: var(--soft); border-radius: 10px; padding: 12px 14px; overflow-x: auto; font-size: 0.85rem; }
+  footer { color: var(--muted); font-size: 0.82rem; margin-top: 30px; }
+  a { color: var(--accent); }
+  .muted { color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Glioma IDH-mutation predictor</h1>
+  <p class="lede">Segments the tumour in four MRI contrasts, encodes <b>only the tumour region</b> (frozen DINOv2 + 41 tumour descriptors),
+    and predicts whether a diffuse glioma is <b>IDH-mutant or IDH-wildtype</b>, with and without the patient's age.
+    Trained on <a href="https://www.cancerimagingarchive.net/collection/ucsf-pdgm/" target="_blank" rel="noopener">UCSF-PDGM</a> (495 patients).</p>
+  <div class="badges">
+    <span class="badge">CV AUROC imaging + age <b>0.967</b></span>
+    <span class="badge">imaging only <b>0.943</b></span>
+    <span class="badge">age only <b>0.901</b></span>
+    <span class="badge">held-out test <b>0.952</b></span>
+    <span class="badge"><a href="https://github.com/Fuzzonaut/DinoV2_IDH" target="_blank" rel="noopener">code on GitHub</a></span>
+  </div>
+  <div class="warn">⚠️ <b>Portfolio project, not a medical device.</b> Do not use it for any clinical decision.</div>
+
+  <h2>Held-out test patients</h2>
+  <p class="note" style="margin-top:-4px">Eight of the 75 test patients, chosen across the model's score range, so the misses are included.
+    Every image and score was produced by the deployed ONNX pipeline (the same code as the full app).</p>
+  <div class="chips" id="chips" role="group" aria-label="Patients"></div>
+
+  <div class="card viewer-layout">
+    <div>
+      <div class="viewer"><canvas id="view" width="660" height="660" aria-label="Axial MRI slice with tumour segmentation"></canvas></div>
+      <div class="controls">
+        <span class="seg" role="group" aria-label="Contrast"><button data-mod="flair" aria-pressed="true">FLAIR</button><button data-mod="t1c" aria-pressed="false">T1 + contrast</button></span>
+        <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="overlay" checked> tumour mask</label>
+      </div>
+      <label class="muted" for="slice" style="display:block;font-size:0.8rem;margin-top:10px">Axial slice through the tumour <span id="sliceLabel"></span></label>
+      <input type="range" id="slice" min="0" max="0" value="0">
+      <div class="legend"><span><span class="sw" style="background:#f2bf1a"></span>necrotic / non-enhancing core</span><span><span class="sw" style="background:#2699f2"></span>oedema</span><span><span class="sw" style="background:#e62633"></span>enhancing tumour</span></div>
+    </div>
+    <div>
+      <div class="truth" id="truth"></div>
+      <div id="scores"></div>
+      <div class="agebox">
+        <div class="top"><label for="age"><b>What if the patient were a different age?</b></label><span id="ageVal"></span></div>
+        <input type="range" id="age" min="18" max="90" value="50">
+        <div class="note" style="font-size:0.78rem">The imaging part stays fixed; the imaging + age and age-only scores are recomputed in your browser with the model's real weights.</div>
+      </div>
+      <div class="facts" id="facts"></div>
+    </div>
+  </div>
+
+  <h2>How it works</h2>
+  <div class="steps">
+    <div class="step"><div class="n">1</div><br><b>Segment.</b> MONAI's pretrained BraTS SegResNet (never trained on UCSF-PDGM) outlines the necrotic / non-enhancing core, oedema and enhancing tumour. Dice vs. expert masks: median 0.92.</div>
+    <div class="step"><div class="n">2</div><br><b>Crop to the tumour.</b> Only axial slices containing tumour, cropped to a box around it, are kept.</div>
+    <div class="step"><div class="n">3</div><br><b>Describe.</b> Frozen DINOv2-small encodes each crop (mean/SD-pooled, no MIL); 41 descriptors capture volumes, enhancement, T2-FLAIR mismatch, location and shape.</div>
+    <div class="step"><div class="n">4</div><br><b>Combine.</b> Two logistic regressions (descriptors, DINOv2) are stacked by a third, with or without age. Nested, so the stack never sees in-sample scores.</div>
+  </div>
+
+  <h2>Results</h2>
+  <p class="note" style="margin-top:-4px">3 × repeated stratified 5-fold cross-validation on 420 development patients (87 IDH-mutant), the same folds for every model; then the 75 test patients (16 mutant), scored once. Recall at the threshold chosen on cross-validation.</p>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>Model</th><th>CV AUROC</th><th>Test AUROC</th><th>Mutant recall (CV)</th><th>Wildtype recall (CV)</th><th>Mutant recall (test)</th><th>Wildtype recall (test)</th></tr></thead>
+    <tbody>
+      <tr class="hl"><td>Imaging + age</td><td>0.967</td><td>0.952</td><td>78/87</td><td>307/333</td><td>14/16</td><td>55/59</td></tr>
+      <tr class="hl"><td>Imaging only</td><td>0.943</td><td>0.924</td><td>82/87</td><td>283/333</td><td>14/16</td><td>45/59</td></tr>
+      <tr><td>Tumour descriptors only</td><td>0.941</td><td>0.915</td><td>75/87</td><td>308/333</td><td>12/16</td><td>54/59</td></tr>
+      <tr><td>Tumour DINOv2, pooled (no MIL)</td><td>0.914</td><td>0.892</td><td>75/87</td><td>299/333</td><td>14/16</td><td>50/59</td></tr>
+      <tr><td>Tumour DINOv2 + attention MIL</td><td>0.878</td><td>0.911</td><td>75/87</td><td>280/333</td><td>15/16</td><td>50/59</td></tr>
+      <tr class="ref"><td>Age only (reference)</td><td>0.901</td><td>0.910</td><td>73/87</td><td>286/333</td><td>15/16</td><td>46/59</td></tr>
+      <tr class="ref"><td>v1: whole-brain DINOv2 + MIL</td><td>0.786*</td><td>0.787</td><td>–</td><td>–</td><td>6/16</td><td>55/59</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="note">At a matched 90% wildtype recall, imaging + age finds <b>79/87</b> mutants in cross-validation against <b>69/87</b> for age alone.
+    Paired bootstrap of the AUROC gain over age: <b>+0.069</b> (95% CI +0.040 to +0.104) in CV; +0.042 (−0.002 to +0.100) on the small test set.
+    <br>Caveats: the hand-crafted descriptors carry most of the signal; necrosis and enhancement partly encode tumour grade; single site, no external validation. *v1 used 3-fold CV.</p>
+
+  <h2>Run the full app on your own scans</h2>
+  <p class="note">Upload FLAIR, T1, T1c and T2 (co-registered, skull-stripped, 1 mm) and get the segmentation and prediction. It runs on CPU with ONNX Runtime, about 10 s per patient:</p>
+<pre>git clone https://github.com/Fuzzonaut/DinoV2_IDH.git && cd DinoV2_IDH
+pip install -r requirements-app.txt
+python app.py        # http://127.0.0.1:7860</pre>
+
+  <footer>Data: Calabrese et al., <i>Radiology: Artificial Intelligence</i> 2022 (UCSF-PDGM, CC BY 4.0). Models: DINOv2 (Oquab et al., 2024); MONAI <code>brats_mri_segmentation</code>.
+    Scores are model outputs, not calibrated probabilities.</footer>
+</main>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+let G, P, mod = "flair", imgs = {}, view = $("view"), ctx = view.getContext("2d");
+const sigmoid = (z) => 1 / (1 + Math.exp(-z));
+const linear = (m, x) => sigmoid(m.intercept + x.reduce((s, v, i) => s + m.coef[i] * (v - m.mean[i]) / m.scale[i], 0));
+const combined = (p, age) => linear(G.combined, [...p.logits, age]);
+const ageOnly = (age) => linear(G.age, [age]);
+
+function load(src) { return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; }); }
+
+function draw() {
+  if (!P || !imgs.flair) return;
+  const f = Number($("slice").value), s = G.frame_px;
+  ctx.imageSmoothingEnabled = true;
+  ctx.fillStyle = "#000"; ctx.fillRect(0, 0, view.width, view.height);
+  ctx.drawImage(imgs[mod], f * s, 0, s, s, 0, 0, view.width, view.height);
+  if ($("overlay").checked) { ctx.imageSmoothingEnabled = false; ctx.drawImage(imgs.mask, f * s, 0, s, s, 0, 0, view.width, view.height); }
+  $("sliceLabel").textContent = `(${f + 1} / ${P.frames})`;
+}
+
+function scoreRow(name, value, threshold, sub) {
+  const pct = (100 * value).toFixed(1);
+  return `<div class="score"><div class="top"><span>${name}</span><b>${value.toFixed(3)}</b></div>
+    <div class="bar"><div class="fill" style="width:${pct}%"></div><div class="tick" style="left:calc(${(100 * threshold).toFixed(1)}% - 1px)" title="decision threshold ${threshold.toFixed(2)}"></div></div>
+    <div class="sub">${sub}</div></div>`;
+}
+
+function renderScores() {
+  const age = Number($("age").value), t = G.thresholds;
+  const c = combined(P, age), a = ageOnly(age), pred = c >= t.combined ? 1 : 0, correct = pred === P.label;
+  $("ageVal").textContent = `${age} years` + (age === Math.round(P.age) ? " (actual)" : ` (actual ${Math.round(P.age)})`);
+  $("truth").innerHTML = `<span class="muted" style="font-size:.85rem">Pathology:</span> <span class="pill ${P.label ? "mut" : "wt"}">${P.label ? "IDH mutant" : "IDH wildtype"}</span>
+    <span class="muted" style="font-size:.85rem">Model (imaging + age):</span> <span class="pill ${pred ? "mut" : "wt"}">${pred ? "IDH mutant" : "IDH wildtype"}</span>
+    <span class="pill ${correct ? "ok" : "bad"}">${correct ? "✓ correct" : "✗ wrong"}</span>`;
+  $("scores").innerHTML =
+    scoreRow("<b>Imaging + age</b> (headline model)", c, t.combined, `predicted mutant if ≥ ${t.combined.toFixed(2)} (tick)`) +
+    scoreRow("Imaging only", P.image_score, t.image, `tumour descriptors ${P.base_scores.descriptors.toFixed(2)} · DINOv2 ${P.base_scores.pooled.toFixed(2)} · threshold ${t.image.toFixed(2)}`) +
+    scoreRow("Age only (reference)", a, t.age, `threshold ${t.age.toFixed(2)}`);
+}
+
+async function select(i) {
+  P = G.patients[i];
+  document.querySelectorAll(".chip").forEach((b, j) => b.setAttribute("aria-pressed", String(j === i)));
+  $("age").value = Math.round(P.age);
+  const v = P.volumes_ml;
+  $("facts").innerHTML = [
+    ["WHO grade", P.grade], ["Sex", P.sex], ["Whole tumour", `${v["whole tumour"]} ml`], ["Enhancing", `${v.enhancing} ml`],
+    ["Necrotic / non-enh. core", `${v.necrosis} ml`], ["Oedema", `${v.oedema} ml`], ["Tumour slices encoded", P.tumour_slices], ["Dice vs. expert mask", P.dice_wt.toFixed(2)],
+  ].map(([k, val]) => `<div class="fact">${k}<b>${val}</b></div>`).join("");
+  renderScores();
+  imgs = {};
+  const [flair, t1c, mask] = await Promise.all([load(P.img.flair), load(P.img.t1c), load(P.img.mask)]);
+  if (G.patients[i] !== P) return;
+  imgs = { flair, t1c, mask };
+  $("slice").max = P.frames - 1; $("slice").value = P.default_frame;
+  draw();
+}
+
+(async function init() {
+  G = await (await fetch("gallery.json")).json();
+  $("chips").innerHTML = G.patients.map((p, i) => `<button class="chip" aria-pressed="false" data-i="${i}">${p.id.replace("UCSF-PDGM-", "Patient ")}
+    <small>${p.label ? "mutant" : "wildtype"} · ${Math.round(p.age)} y · grade ${p.grade}</small></button>`).join("");
+  $("chips").addEventListener("click", (e) => { const b = e.target.closest(".chip"); if (b) select(Number(b.dataset.i)); });
+  $("slice").addEventListener("input", draw);
+  $("overlay").addEventListener("change", draw);
+  document.querySelectorAll(".seg button").forEach((b) => b.addEventListener("click", () => {
+    mod = b.dataset.mod; document.querySelectorAll(".seg button").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); draw();
+  }));
+  $("age").addEventListener("input", renderScores);
+  // self-check: the browser re-derives every stored score from the model weights
+  const worst = Math.max(...G.patients.map((p) => Math.max(Math.abs(combined(p, p.age) - p.combined_score), Math.abs(ageOnly(p.age) - p.age_score))));
+  console.log("self-check: max |browser - python| =", worst);
+  select(0);
+})();
+</script>
+</body>
+</html>

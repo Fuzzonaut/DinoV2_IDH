@@ -1,0 +1,308 @@
+{
+ "thresholds": {
+  "image": 0.12499999999999999,
+  "combined": 0.25499999999999995,
+  "age": 0.235
+ },
+ "image_bases": [
+  "descriptors",
+  "pooled"
+ ],
+ "combined": {
+  "mean": [
+   -0.8770447440332902,
+   -1.3144403464746617,
+   57.2952380952381
+  ],
+  "scale": [
+   1.8139695245558123,
+   1.7729632054328497,
+   15.160364243346187
+  ],
+  "coef": [
+   1.2950551196208135,
+   1.0544524193348852,
+   -1.4219583380814738
+  ],
+  "intercept": -3.007950125333936
+ },
+ "age": {
+  "mean": [
+   57.2952380952381
+  ],
+  "scale": [
+   15.16036424334619
+  ],
+  "coef": [
+   -2.047603453438702
+  ],
+  "intercept": -2.236587262315521
+ },
+ "frame_px": 220,
+ "patients": [
+  {
+   "id": "UCSF-PDGM-0234",
+   "label": 1,
+   "age": 30.0,
+   "sex": "M",
+   "grade": 2,
+   "logits": [
+    4.549423370963775,
+    1.5526191113957806
+   ],
+   "base_scores": {
+    "descriptors": 0.9895373254932357,
+    "pooled": 0.8252916910353243
+   },
+   "image_score": 0.9813446195629598,
+   "age_score": 0.8099965871563017,
+   "combined_score": 0.9941269426476866,
+   "volumes_ml": {
+    "whole tumour": 52.9,
+    "enhancing": 0.0,
+    "necrosis": 22.0,
+    "oedema": 30.9
+   },
+   "dice_wt": 0.98,
+   "tumour_slices": 47,
+   "frames": 20,
+   "default_frame": 8,
+   "img": {
+    "flair": "img/UCSF-PDGM-0234_flair.jpg",
+    "t1c": "img/UCSF-PDGM-0234_t1c.jpg",
+    "mask": "img/UCSF-PDGM-0234_mask.png"
+   }
+  },
+  {
+   "id": "UCSF-PDGM-0298",
+   "label": 1,
+   "age": 48.0,
+   "sex": "M",
+   "grade": 3,
+   "logits": [
+    3.191471405593843,
+    0.7136292281883203
+   ],
+   "base_scores": {
+    "descriptors": 0.9605120666882013,
+    "pooled": 0.6712025900671749
+   },
+   "image_score": 0.8997380245561309,
+   "age_score": 0.2726646450256078,
+   "combined_score": 0.8781171408197798,
+   "volumes_ml": {
+    "whole tumour": 32.0,
+    "enhancing": 0.0,
+    "necrosis": 5.3,
+    "oedema": 26.8
+   },
+   "dice_wt": 0.95,
+   "tumour_slices": 35,
+   "frames": 20,
+   "default_frame": 7,
+   "img": {
+    "flair": "img/UCSF-PDGM-0298_flair.jpg",
+    "t1c": "img/UCSF-PDGM-0298_t1c.jpg",
+    "mask": "img/UCSF-PDGM-0298_mask.png"
+   }
+  },
+  {
+   "id": "UCSF-PDGM-0061",
+   "label": 1,
+   "age": 46.0,
+   "sex": "F",
+   "grade": 4,
+   "logits": [
+    4.152760502780752,
+    1.7540947255496688
+   ],
+   "base_scores": {
+    "descriptors": 0.9845223644903839,
+    "pooled": 0.8524685225778377
+   },
+   "image_score": 0.9792578944853103,
+   "age_score": 0.3293736883584093,
+   "combined_score": 0.9697461954253036,
+   "volumes_ml": {
+    "whole tumour": 259.4,
+    "enhancing": 0.6,
+    "necrosis": 116.1,
+    "oedema": 142.7
+   },
+   "dice_wt": 0.977,
+   "tumour_slices": 79,
+   "frames": 20,
+   "default_frame": 8,
+   "img": {
+    "flair": "img/UCSF-PDGM-0061_flair.jpg",
+    "t1c": "img/UCSF-PDGM-0061_t1c.jpg",
+    "mask": "img/UCSF-PDGM-0061_mask.png"
+   }
+  },
+  {
+   "id": "UCSF-PDGM-0303",
+   "label": 1,
+   "age": 64.0,
+   "sex": "M",
+   "grade": 3,
+   "logits": [
+    -1.9767234071595543,
+    -2.684733821903158
+   ],
+   "base_scores": {
+    "descriptors": 0.12166855819511059,
+    "pooled": 0.06388021098068332
+   },
+   "image_score": 0.00880134750963781,
+   "age_score": 0.04140162121025188,
+   "combined_score": 0.005288665519827633,
+   "volumes_ml": {
+    "whole tumour": 202.2,
+    "enhancing": 45.3,
+    "necrosis": 44.9,
+    "oedema": 112.1
+   },
+   "dice_wt": 0.934,
+   "tumour_slices": 78,
+   "frames": 20,
+   "default_frame": 9,
+   "img": {
+    "flair": "img/UCSF-PDGM-0303_flair.jpg",
+    "t1c": "img/UCSF-PDGM-0303_t1c.jpg",
+    "mask": "img/UCSF-PDGM-0303_mask.png"
+   }
+  },
+  {
+   "id": "UCSF-PDGM-0312",
+   "label": 0,
+   "age": 75.0,
+   "sex": "F",
+   "grade": 4,
+   "logits": [
+    -8.208120525449639,
+    -4.184038851765523
+   ],
+   "base_scores": {
+    "descriptors": 0.00027235807080819595,
+    "pooled": 0.015008166680702983
+   },
+   "image_score": 2.2787811747567907e-05,
+   "age_score": 0.009681166365917532,
+   "combined_score": 9.082690158754247e-06,
+   "volumes_ml": {
+    "whole tumour": 5.4,
+    "enhancing": 4.5,
+    "necrosis": 0.5,
+    "oedema": 0.5
+   },
+   "dice_wt": 0.471,
+   "tumour_slices": 23,
+   "frames": 20,
+   "default_frame": 9,
+   "img": {
+    "flair": "img/UCSF-PDGM-0312_flair.jpg",
+    "t1c": "img/UCSF-PDGM-0312_t1c.jpg",
+    "mask": "img/UCSF-PDGM-0312_mask.png"
+   }
+  },
+  {
+   "id": "UCSF-PDGM-0493",
+   "label": 0,
+   "age": 74.0,
+   "sex": "M",
+   "grade": 4,
+   "logits": [
+    -1.717016568232335,
+    -1.8973929013236361
+   ],
+   "base_scores": {
+    "descriptors": 0.15225584775839238,
+    "pooled": 0.13040383112525103
+   },
+   "image_score": 0.021616691660454622,
+   "age_score": 0.011065656788611808,
+   "combined_score": 0.003985280082760469,
+   "volumes_ml": {
+    "whole tumour": 164.1,
+    "enhancing": 22.3,
+    "necrosis": 15.6,
+    "oedema": 126.2
+   },
+   "dice_wt": 0.939,
+   "tumour_slices": 90,
+   "frames": 20,
+   "default_frame": 8,
+   "img": {
+    "flair": "img/UCSF-PDGM-0493_flair.jpg",
+    "t1c": "img/UCSF-PDGM-0493_t1c.jpg",
+    "mask": "img/UCSF-PDGM-0493_mask.png"
+   }
+  },
+  {
+   "id": "UCSF-PDGM-0361",
+   "label": 0,
+   "age": 58.0,
+   "sex": "F",
+   "grade": 4,
+   "logits": [
+    -1.7093878604506423,
+    -0.9511330585706825
+   ],
+   "base_scores": {
+    "descriptors": 0.15324312993366238,
+    "pooled": 0.2786570118447848
+   },
+   "image_score": 0.050146844707051164,
+   "age_score": 0.0885253782028664,
+   "combined_score": 0.03070278899199024,
+   "volumes_ml": {
+    "whole tumour": 22.4,
+    "enhancing": 4.9,
+    "necrosis": 7.4,
+    "oedema": 10.0
+   },
+   "dice_wt": 0.913,
+   "tumour_slices": 37,
+   "frames": 20,
+   "default_frame": 8,
+   "img": {
+    "flair": "img/UCSF-PDGM-0361_flair.jpg",
+    "t1c": "img/UCSF-PDGM-0361_t1c.jpg",
+    "mask": "img/UCSF-PDGM-0361_mask.png"
+   }
+  },
+  {
+   "id": "UCSF-PDGM-0533",
+   "label": 0,
+   "age": 31.0,
+   "sex": "F",
+   "grade": 4,
+   "logits": [
+    -1.3805112710545635,
+    1.1178253737078008
+   ],
+   "base_scores": {
+    "descriptors": 0.20092689993090818,
+    "pooled": 0.7535851228429641
+   },
+   "image_score": 0.30861512128341895,
+   "age_score": 0.7883361286481717,
+   "combined_score": 0.6330960089314959,
+   "volumes_ml": {
+    "whole tumour": 176.5,
+    "enhancing": 22.4,
+    "necrosis": 18.0,
+    "oedema": 136.1
+   },
+   "dice_wt": 0.963,
+   "tumour_slices": 67,
+   "frames": 20,
+   "default_frame": 9,
+   "img": {
+    "flair": "img/UCSF-PDGM-0533_flair.jpg",
+    "t1c": "img/UCSF-PDGM-0533_t1c.jpg",
+    "mask": "img/UCSF-PDGM-0533_mask.png"
+   }
+  }
+ ]
+}
